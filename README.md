@@ -1,0 +1,51 @@
+# Webcam Hand-Gesture Control
+
+Point at your webcam and draw in the air. MediaPipe Hands supplies 21 hand
+landmarks per frame; everything after detection — normalization, rule-based
+classification, debouncing, actions, overlay — is built from scratch, per
+[the project plan](hand-gesture-control-plan.md).
+
+## Gestures (the Phase 0 spec)
+
+| Gesture | Action | Type |
+|---|---|---|
+| ☝ Point (index only) | Draw with fingertip | continuous |
+| 🤏 Pinch (thumb+index) | Stamp a dot | one-shot |
+| ✌ Peace (index+middle) | Cycle brush color | one-shot |
+| ✊ Fist | Toggle pause | one-shot |
+| 🖐 Open palm | Clear canvas | one-shot |
+
+Keyboard: `q` quit, `c` clear canvas.
+
+## Run
+
+```
+pip install -r requirements.txt
+python run.py
+```
+
+## Architecture
+
+One module per pipeline stage ([gesture_control/](gesture_control/)):
+
+1. [capture.py](gesture_control/capture.py) — webcam frames (mirrored).
+2. [detector.py](gesture_control/detector.py) — MediaPipe Hands → 21 landmarks.
+3. [features.py](gesture_control/features.py) — normalization (wrist origin,
+   hand-size scale) + finger-extension and pinch features. Position- and
+   distance-invariant.
+4. [classifier.py](gesture_control/classifier.py) — deterministic rules →
+   `Gesture` enum.
+5. [state_machine.py](gesture_control/state_machine.py) — majority-vote
+   debounce + edge-triggered events with cooldown. No flicker, no
+   machine-gunning.
+6. [actions.py](gesture_control/actions.py) /
+   [overlay.py](gesture_control/overlay.py) — canvas effects composited onto
+   the video, plus the HUD (gesture label, stability meter, color swatch).
+
+All thresholds live in [config.py](gesture_control/config.py) — tune there if
+recognition is off in your lighting.
+
+## Next (Phase 5, optional)
+
+- Small KNN/MLP classifier on the normalized features once rules feel limiting.
+- Dynamic gestures (swipe, wave, pinch-and-drag) via a temporal buffer.

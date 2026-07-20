@@ -1,0 +1,69 @@
+"""Stage 3 — feature extraction.
+
+Raw landmark coordinates depend on where the hand is in frame and how close
+it is to the camera. Everything here works in *normalized* space instead:
+wrist at the origin, distances measured in units of hand size
+(wrist -> middle-finger MCP). A fist then looks like a fist anywhere in
+frame, at any distance.
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from . import config, detector as lm
+
+
+@dataclass
+class HandFeatures:
+    fingers_extended: list[bool]  # [thumb, index, middle, ring, pinky]
+    pinch_distance: float         # thumb tip <-> index tip, hand-size units
+    index_tip: tuple[int, int]    # pixel coords, for drawing
+    pinch_point: tuple[int, int]  # pixel midpoint of thumb/index tips
+
+    @property
+    def extended_count(self) -> int:
+        return sum(self.fingers_extended)
+
+
+def _normalize(landmarks: np.ndarray) -> np.ndarray:
+    """Translate wrist to origin, scale by wrist->middle-MCP distance."""
+    origin = landmarks[lm.WRIST]
+    scale = np.linalg.norm(landmarks[lm.MIDDLE_MCP] - origin)
+    if scale < 1e-6:
+        scale = 1e-6
+    return (landmarks - origin) / scale
+
+
+def extract(landmarks: np.ndarray, frame_shape) -> HandFeatures:
+    """Compute scale/position-invariant features from one hand's landmarks."""
+    n = _normalize(landmarks)
+    wrist = n[lm.WRIST]
+
+    def dist_from_wrist(i):
+        return np.linalg.norm(n[i] - wrist)
+
+    # A finger is extended when its tip is clearly farther from the wrist
+    # than its PIP joint; a curled finger folds its tip back toward the palm.
+    fingers = []
+    thumb_dist = np.linalg.norm(n[lm.THUMB_TIP] - n[lm.INDEX_MCP])
+    fingers.append(thumb_dist > config.THUMB_EXTENDED_DIST)
+    for tip, pip in [
+        (lm.INDEX_TIP, lm.INDEX_PIP),
+        (lm.MIDDLE_TIP, lm.MIDDLE_PIP),
+        (lm.RING_TIP, lm.RING_PIP),
+        (lm.PINKY_TIP, lm.PINKY_PIP),
+    ]:
+        fingers.append(dist_from_wrist(tip) > config.EXTENDED_RATIO * dist_from_wrist(pip))
+
+    pinch = float(np.linalg.norm(n[lm.THUMB_TIP] - n[lm.INDEX_TIP]))
+
+    h, w = frame_shape[:2]
+    ix, iy = landmarks[lm.INDEX_TIP][:2]
+    tx, ty = landmarks[lm.THUMB_TIP][:2]
+    return HandFeatures(
+        fingers_extended=fingers,
+        pinch_distance=pinch,
+        index_tip=(int(ix * w), int(iy * h)),
+        pinch_point=(int((ix + tx) / 2 * w), int((iy + ty) / 2 * h)),
+    )

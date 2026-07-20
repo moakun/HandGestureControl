@@ -1,0 +1,4 @@
+mediapipe>=0.10,<0.11
+opencv-python>=4.9
+numpy>=1.26,<2
+protobuf>=4.25.3,<5  # mediapipe 0.10.x breaks on protobuf 5+
