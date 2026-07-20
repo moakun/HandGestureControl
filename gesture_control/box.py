@@ -51,6 +51,7 @@ class BoxController:
                 self._engage_count += 1
                 if self._engage_count >= config.BOX_ENGAGE_FRAMES:
                     self.state = BoxState.FRAMING
+                    self._corners = (pinch_points[0], pinch_points[1])
                     self._release_count = 0
             else:
                 self._engage_count = 0

@@ -13,7 +13,14 @@ classification, debouncing, actions, overlay — is built from scratch, per
 | 🤏 Pinch (thumb+index) | Stamp a dot | one-shot |
 | ✌ Peace (index+middle) | Cycle brush color | one-shot |
 | ✊ Fist | Toggle pause | one-shot |
-| 🖐 Open palm | Clear canvas | one-shot |
+| 🖐 Open palm | Clear canvas + remove box | one-shot |
+| 🤏🤏 Both hands pinch | Frame an effect box | two-hand |
+
+**The effect box:** pinch with both hands and a rectangle stretches between
+your pinch points, tracking live. Release and it locks in place — the video
+inside cycles through effects (invert → blur → pixelate → edges → thermal →
+posterize) every few seconds. Frame a new box to replace it; open palm
+removes it.
 
 Keyboard: `q` quit, `c` clear canvas.
 
@@ -41,6 +48,12 @@ One module per pipeline stage ([gesture_control/](gesture_control/)):
 6. [actions.py](gesture_control/actions.py) /
    [overlay.py](gesture_control/overlay.py) — canvas effects composited onto
    the video, plus the HUD (gesture label, stability meter, color swatch).
+
+Two-hand layer: [box.py](gesture_control/box.py) runs its own small state
+machine (idle → framing → locked) with frame-count debounce, and
+[effects.py](gesture_control/effects.py) holds the ROI filters the locked
+box cycles through. While the box gesture owns the pinch, single-hand
+actions are suppressed so framing a box never also stamps dots.
 
 All thresholds live in [config.py](gesture_control/config.py) — tune there if
 recognition is off in your lighting.
