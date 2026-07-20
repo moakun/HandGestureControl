@@ -48,7 +48,7 @@ def draw_hud(frame, raw: Gesture, stable: Gesture, vote_fraction: float,
                     cv2.FONT_HERSHEY_SIMPLEX, 0.7, _WHITE, 2)
 
     # Cheat sheet.
-    guide = ("point=draw  pinch=stamp  2-hand pinch=box  peace=color  "
-             "fist=pause  palm=clear  q=quit")
+    guide = ("point=draw  pinch=stamp  2h-pinch=box  2h-point=lightning  "
+             "peace=color  fist=pause  palm=clear  q=quit")
     cv2.putText(frame, guide, (w // 2 - 380, h - 20),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.5, _GRAY, 1)

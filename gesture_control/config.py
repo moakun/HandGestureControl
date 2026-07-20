@@ -51,6 +51,16 @@ BOX_MIN_SIDE = 50
 # Seconds each effect stays before the box content switches to the next.
 EFFECT_CYCLE_SECONDS = 2.5
 
+# --- supernatural rendering ---
+AURA_INTENSITY = 0.55     # 0 disables the hand glow
+AURA_THICKNESS = 14
+SPARKLES_PER_FRAME = 5    # emitted from the fingertip while drawing
+SPARKLE_MAX = 400
+SPARKLE_GRAVITY = 350.0   # px/s^2
+SPARKLE_LIFE = (0.35, 0.9)  # seconds, random per particle
+LIGHTNING_COLOR = (255, 190, 120)  # BGR — electric blue
+LIGHTNING_DISPLACE = 70   # jaggedness of the arc
+
 # --- actions / overlay ---
 BRUSH_COLORS = [  # BGR
     (80, 220, 80),    # green

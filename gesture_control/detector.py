@@ -4,6 +4,10 @@ Outputs 21 landmarks per detected hand as an (21, 3) numpy array in
 MediaPipe's normalized image coordinates (x, y in [0, 1], z relative depth).
 """
 
+import contextlib
+import os
+import sys
+
 import cv2
 import mediapipe as mp
 import numpy as np
@@ -11,13 +15,37 @@ import numpy as np
 from . import config
 
 
+@contextlib.contextmanager
+def _muted_stderr():
+    """OS-level stderr mute — MediaPipe's C++ logging bypasses Python."""
+    try:
+        fd = sys.stderr.fileno()
+    except (AttributeError, OSError, ValueError):
+        yield
+        return
+    saved = os.dup(fd)
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    try:
+        os.dup2(devnull, fd)
+        yield
+    finally:
+        os.dup2(saved, fd)
+        os.close(saved)
+        os.close(devnull)
+
+
 class HandDetector:
     def __init__(self):
-        self._hands = mp.solutions.hands.Hands(
-            max_num_hands=config.MAX_NUM_HANDS,
-            min_detection_confidence=config.MIN_DETECTION_CONFIDENCE,
-            min_tracking_confidence=config.MIN_TRACKING_CONFIDENCE,
-        )
+        # Construction and first inference print harmless native warnings
+        # (XNNPACK delegate info, inference_feedback_manager) that look like
+        # errors in the console — swallow them during warm-up only.
+        with _muted_stderr():
+            self._hands = mp.solutions.hands.Hands(
+                max_num_hands=config.MAX_NUM_HANDS,
+                min_detection_confidence=config.MIN_DETECTION_CONFIDENCE,
+                min_tracking_confidence=config.MIN_TRACKING_CONFIDENCE,
+            )
+            self._hands.process(np.zeros((64, 64, 3), dtype=np.uint8))
 
     def detect(self, frame_bgr) -> list[np.ndarray]:
         """Return a list of (21, 3) landmark arrays, one per hand."""

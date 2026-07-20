@@ -15,12 +15,18 @@ classification, debouncing, actions, overlay — is built from scratch, per
 | ✊ Fist | Toggle pause | one-shot |
 | 🖐 Open palm | Clear canvas + remove box | one-shot |
 | 🤏🤏 Both hands pinch | Frame an effect box | two-hand |
+| ☝☝ Both hands point | Lightning between fingertips | two-hand |
+
+**Supernatural layer:** your hands radiate a glowing aura, drawn strokes are
+neon light, sparks spray off your fingertip while drawing, pinch-stamps
+detonate in a burst of embers, and pointing with both hands arcs flickering
+lightning between your fingertips.
 
 **The effect box:** pinch with both hands and a rectangle stretches between
 your pinch points, tracking live. Release and it locks in place — the video
-inside cycles through effects (invert → blur → pixelate → edges → thermal →
-posterize) every few seconds. Frame a new box to replace it; open palm
-removes it.
+inside cycles through effects every few seconds: ghost → x-ray → night
+vision → demon → thermal → invert → pixelate → edges → blur → posterize.
+Frame a new box to replace it; open palm removes it.
 
 Keyboard: `q` quit, `c` clear canvas.
 
@@ -52,8 +58,15 @@ One module per pipeline stage ([gesture_control/](gesture_control/)):
 Two-hand layer: [box.py](gesture_control/box.py) runs its own small state
 machine (idle → framing → locked) with frame-count debounce, and
 [effects.py](gesture_control/effects.py) holds the ROI filters the locked
-box cycles through. While the box gesture owns the pinch, single-hand
+box cycles through. While a two-hand gesture owns the hands, single-hand
 actions are suppressed so framing a box never also stamps dots.
+
+Supernatural layer: [magic.py](gesture_control/magic.py) — additive glow
+compositing (halos computed at quarter resolution for speed), the hand
+aura, the sparkle particle system, and midpoint-displacement lightning
+with branches and flicker. Intensity/behavior knobs live in
+[config.py](gesture_control/config.py) (`AURA_INTENSITY = 0` turns the
+aura off).
 
 All thresholds live in [config.py](gesture_control/config.py) — tune there if
 recognition is off in your lighting.

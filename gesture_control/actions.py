@@ -8,7 +8,7 @@ FIST toggles pause, OPEN_PALM clears.
 import cv2
 import numpy as np
 
-from . import config
+from . import config, magic
 from .classifier import Gesture
 from .features import HandFeatures
 
@@ -56,7 +56,6 @@ class ActionSystem:
         self.canvas[:] = 0
 
     def composite(self, frame):
-        """Blend the canvas onto the frame (black canvas pixels stay video)."""
-        mask = self.canvas.any(axis=2)
-        frame[mask] = cv2.addWeighted(frame, 0.25, self.canvas, 0.75, 0)[mask]
+        """Render the canvas as glowing neon light over the video."""
+        magic.add_glow(frame, self.canvas, sigma=6.0, strength=0.9)
         return frame

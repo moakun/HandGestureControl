@@ -4,12 +4,13 @@ import time
 
 import cv2
 
-from . import classifier, features, overlay
+from . import classifier, features, magic, overlay
 from .actions import ActionSystem
 from .box import BoxController
 from .capture import Capture
 from .classifier import Gesture
 from .detector import HandDetector
+from .magic import Sparkles
 from .state_machine import Debouncer, EventGate
 
 
@@ -19,6 +20,7 @@ def run():
     debouncer = Debouncer()
     gate = EventGate()
     box = BoxController()
+    sparkles = Sparkles()
     actions = None
     prev_time = time.monotonic()
     fps = 0.0
@@ -41,11 +43,17 @@ def run():
                              if g is Gesture.PINCH]
                 box.update(pinch_pts)
 
-            # Single-hand pipeline on the primary hand — muted while the
-            # two-hand gesture owns the pinch.
+            # Two-hand lightning: both hands pointing.
+            lightning = (len(raw_gestures) >= 2
+                         and raw_gestures[0] is Gesture.POINT
+                         and raw_gestures[1] is Gesture.POINT
+                         and not actions.paused and not box.capturing)
+
+            # Single-hand pipeline on the primary hand — muted while a
+            # two-hand gesture owns the hands.
             feats = hand_feats[0] if hand_feats else None
             raw = raw_gestures[0] if raw_gestures else Gesture.NONE
-            if box.capturing:
+            if box.capturing or lightning:
                 raw = Gesture.NONE
 
             stable = debouncer.update(raw)
@@ -53,9 +61,19 @@ def run():
             actions.apply(stable, event, feats)
             if event is Gesture.OPEN_PALM and not actions.paused:
                 box.clear()
+            if event is Gesture.PINCH and feats:
+                sparkles.burst(feats.pinch_point, actions.color)
 
-            box.apply(frame)          # effect on the live video first
-            actions.composite(frame)  # then canvas strokes on top
+            # --- render, back to front ---
+            box.apply(frame)                    # effect on the live video
+            magic.draw_aura(frame, hands, actions.color)
+            if lightning:
+                magic.draw_lightning(frame, hand_feats[0].index_tip,
+                                     hand_feats[1].index_tip)
+            actions.composite(frame)            # neon canvas strokes
+            if stable is Gesture.POINT and feats and not actions.paused:
+                sparkles.spawn(feats.index_tip, actions.color)
+            sparkles.update_and_render(frame)
             for h in hands:
                 overlay.draw_skeleton(frame, h)
             now = time.monotonic()
