@@ -23,14 +23,52 @@ def _halo(layer, sigma):
 
 
 def add_glow(frame, layer, sigma=6.0, strength=1.0):
-    """Blend layer over frame with a soft halo around anything lit."""
+    """Blend layer over frame with a soft halo around anything lit.
+
+    Standalone path — one blur per call. When several glowing effects are
+    on screen at once, prefer GlowAccumulator: it blurs once for all of
+    them, which is where the frame budget actually goes.
+    """
     cv2.addWeighted(frame, 1.0, _halo(layer, sigma), strength, 0, dst=frame)
     cv2.add(frame, layer, dst=frame)
 
 
-def draw_aura(frame, hands_landmarks, color):
+class GlowAccumulator:
+    """Collects every glowing effect into one layer so the expensive blur
+    runs once per frame instead of once per effect.
+
+    Per-effect `strength` is baked in as the layer is added; the single
+    shared halo is then blurred at one compromise sigma.
+    """
+
+    def __init__(self, frame_shape):
+        self._layer = np.zeros(frame_shape, dtype=np.uint8)
+        self._dirty = False
+
+    def reset(self):
+        if self._dirty:
+            self._layer[:] = 0
+            self._dirty = False
+
+    def add(self, layer, strength=1.0):
+        if strength >= 0.999:
+            cv2.add(self._layer, layer, dst=self._layer)
+        else:
+            cv2.addWeighted(self._layer, 1.0, layer, strength, 0, dst=self._layer)
+        self._dirty = True
+
+    def composite(self, frame, sigma=7.0, strength=0.95):
+        """One halo pass for everything accumulated this frame."""
+        if not self._dirty:
+            return
+        cv2.addWeighted(frame, 1.0, _halo(self._layer, sigma), strength, 0,
+                        dst=frame)
+        cv2.add(frame, self._layer, dst=frame)
+
+
+def draw_aura(frame, hands_landmarks, color, glow=None):
     """Soft energy glow radiating from every detected hand."""
-    if not hands_landmarks:
+    if not hands_landmarks or config.AURA_INTENSITY <= 0:
         return
     h, w = frame.shape[:2]
     layer = np.zeros_like(frame)
@@ -38,8 +76,13 @@ def draw_aura(frame, hands_landmarks, color):
         pts = [(int(x * w), int(y * h)) for x, y, _ in lms]
         for a, b in lm.CONNECTIONS:
             cv2.line(layer, pts[a], pts[b], color, config.AURA_THICKNESS)
-    cv2.addWeighted(frame, 1.0, _halo(layer, 10), config.AURA_INTENSITY, 0,
-                    dst=frame)
+    if glow is not None:
+        # Aura is halo-only (no crisp core), so it contributes to the
+        # shared blur layer and never to the sharp overlay.
+        glow.add(layer, config.AURA_INTENSITY)
+    else:
+        cv2.addWeighted(frame, 1.0, _halo(layer, 10), config.AURA_INTENSITY, 0,
+                        dst=frame)
 
 
 class Sparkles:
@@ -65,7 +108,7 @@ class Sparkles:
     def burst(self, pos, color, n=40):
         self.spawn(pos, color, n)
 
-    def update_and_render(self, frame):
+    def update_and_render(self, frame, glow=None):
         now = time.monotonic()
         dt = min(now - self._last_time, 0.05)
         self._last_time = now
@@ -87,7 +130,10 @@ class Sparkles:
             cv2.circle(layer, (int(p[0]), int(p[1])),
                        max(1, int(3 * fade)), col, -1)
         self._particles = alive
-        add_glow(frame, layer, sigma=3.0, strength=0.8)
+        if glow is not None:
+            glow.add(layer, 0.8)
+        else:
+            add_glow(frame, layer, sigma=3.0, strength=0.8)
 
 
 def _bolt(p1, p2, displace, rng):
@@ -109,7 +155,7 @@ def _bolt(p1, p2, displace, rng):
     return np.array(pts, dtype=np.int32)
 
 
-def draw_lightning(frame, p1, p2):
+def draw_lightning(frame, p1, p2, glow=None):
     """Flickering electric arc between two points, with side branches."""
     rng = random.Random()
     layer = np.zeros_like(frame)
@@ -122,5 +168,8 @@ def draw_lightning(frame, p1, p2):
         branch = _bolt(tuple(start), tuple(end), 25, rng)
         cv2.polylines(layer, [branch], False, config.LIGHTNING_COLOR, 1)
     flicker = rng.uniform(0.55, 1.0)
-    add_glow(frame, layer, sigma=5.0, strength=flicker)
+    if glow is not None:
+        glow.add(layer, flicker)
+    else:
+        add_glow(frame, layer, sigma=5.0, strength=flicker)
     cv2.polylines(frame, [main], False, (255, 255, 255), 1)  # white-hot core

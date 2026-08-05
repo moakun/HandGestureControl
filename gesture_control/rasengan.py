@@ -135,7 +135,7 @@ class Rasengan:
         self._spin += dt * config.RASENGAN_SPIN_SPEED * (0.35 + self._charge)
         self._orbit_phase += dt * config.RASENGAN_ORBIT_SPEED
 
-    def render(self, frame, center, hand_scale):
+    def render(self, frame, center, hand_scale, glow=None):
         if not self.active:
             return
         # Ease-out so it pops into existence rather than growing linearly.
@@ -181,5 +181,8 @@ class Rasengan:
             cv2.circle(layer, (px, py),
                        size, tuple(int(c * shade) for c in core), -1)
 
-        add_glow(frame, layer, sigma=config.RASENGAN_GLOW_SIGMA,
-                 strength=config.RASENGAN_GLOW * grow)
+        if glow is not None:
+            glow.add(layer, config.RASENGAN_GLOW * grow)
+        else:
+            add_glow(frame, layer, sigma=config.RASENGAN_GLOW_SIGMA,
+                     strength=config.RASENGAN_GLOW * grow)

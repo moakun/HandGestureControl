@@ -56,7 +56,10 @@ class ActionSystem:
     def clear(self):
         self.canvas[:] = 0
 
-    def composite(self, frame):
+    def composite(self, frame, glow=None):
         """Render the canvas as glowing neon light over the video."""
-        magic.add_glow(frame, self.canvas, sigma=6.0, strength=0.9)
+        if glow is not None:
+            glow.add(self.canvas, 0.9)
+        else:
+            magic.add_glow(frame, self.canvas, sigma=6.0, strength=0.9)
         return frame

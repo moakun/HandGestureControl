@@ -25,6 +25,7 @@ def run():
     # One sphere per hand slot, so both hands can hold a Rasengan.
     rasengans = [Rasengan() for _ in range(config.MAX_NUM_HANDS)]
     actions = None
+    glow = None  # shared glow accumulator; sized on the first frame
     prev_time = time.monotonic()
     fps = 0.0
 
@@ -35,6 +36,8 @@ def run():
                 break
             if actions is None:
                 actions = ActionSystem(frame.shape)
+                glow = magic.GlowAccumulator(frame.shape)
+            glow.reset()
 
             hands = detector.detect(frame)
             hand_feats = [features.extract(h, frame.shape) for h in hands]
@@ -76,26 +79,29 @@ def run():
                 ball.update(holding)
 
             # --- render, back to front ---
+            # Every glowing effect accumulates into `glow`; the expensive
+            # blur then runs once for all of them.
             box.apply(frame)                    # effect on the live video
-            magic.draw_aura(frame, hands, actions.color)
+            magic.draw_aura(frame, hands, actions.color, glow)
             if lightning:
                 magic.draw_lightning(frame, hand_feats[0].index_tip,
-                                     hand_feats[1].index_tip)
-            actions.composite(frame)            # neon canvas strokes
+                                     hand_feats[1].index_tip, glow)
+            actions.composite(frame, glow)      # neon canvas strokes
             if stable is Gesture.POINT and feats and not actions.paused:
                 sparkles.spawn(feats.index_tip, actions.color)
-            sparkles.update_and_render(frame)
+            sparkles.update_and_render(frame, glow)
             for h in hands:
                 overlay.draw_skeleton(frame, h)
-            # Rasengan renders last so the sphere sits *over* the skeleton,
-            # reading as an object held in front of the palm.
+            # Rasengan draws over the skeleton so it reads as an object held
+            # in front of the palm.
             for i, ball in enumerate(rasengans):
                 if ball.active and i < len(hand_feats):
                     f = hand_feats[i]
-                    ball.render(frame, f.palm_center, f.hand_scale)
+                    ball.render(frame, f.palm_center, f.hand_scale, glow)
                     if ball.charge > 0.9:
                         sparkles.spawn(f.palm_center,
                                        config.RASENGAN_CORE_COLOR, n=2)
+            glow.composite(frame)
             now = time.monotonic()
             fps = 0.9 * fps + 0.1 / max(now - prev_time, 1e-6)
             prev_time = now

@@ -13,9 +13,14 @@ classification, debouncing, actions, overlay — is built from scratch, per
 | 🤏 Pinch (thumb+index) | Stamp a dot | one-shot |
 | ✌ Peace (index+middle) | Cycle brush color | one-shot |
 | ✊ Fist | Toggle pause | one-shot |
-| 🖐 Open palm | Clear canvas + remove box | one-shot |
+| 🖐 **Open palm** | **Summon the Rasengan** | continuous |
+| 🤘 Rock (index+pinky) | Clear canvas + remove box | one-shot |
 | 🤏🤏 Both hands pinch | Frame an effect box | two-hand |
 | ☝☝ Both hands point | Lightning between fingertips | two-hand |
+
+**🌀 The Rasengan:** hold an open palm and a spinning chakra sphere forms
+above it in about half a second, growing as your hand nears the camera.
+Hold both palms open for one in each hand. Drop the pose and it dissipates.
 
 **Supernatural layer:** your hands radiate a glowing aura, drawn strokes are
 neon light, sparks spray off your fingertip while drawing, pinch-stamps
@@ -26,7 +31,7 @@ lightning between your fingertips.
 your pinch points, tracking live. Release and it locks in place — the video
 inside cycles through effects every few seconds: ghost → x-ray → night
 vision → demon → thermal → invert → pixelate → edges → blur → posterize.
-Frame a new box to replace it; open palm removes it.
+Frame a new box to replace it; the rock sign removes it.
 
 Keyboard: `q` quit, `c` clear canvas.
 
