@@ -18,6 +18,7 @@ class Gesture(Enum):
     PEACE = "peace"
     FIST = "fist"
     OPEN_PALM = "open palm"
+    ROCK = "rock"
 
 
 def classify(f: HandFeatures) -> Gesture:
@@ -27,6 +28,9 @@ def classify(f: HandFeatures) -> Gesture:
     # partial point/fist depending on the other fingers.
     if f.pinch_distance < config.PINCH_THRESHOLD:
         return Gesture.PINCH
+    # Rock sign before POINT: both need index up, rock adds the pinky.
+    if index and pinky and not middle and not ring:
+        return Gesture.ROCK
     if index and not middle and not ring and not pinky:
         return Gesture.POINT
     if index and middle and not ring and not pinky:

@@ -2,7 +2,8 @@
 
 Owns the drawing canvas and app state, and maps gestures to effects:
 POINT draws continuously, PINCH stamps a dot, PEACE cycles color,
-FIST toggles pause, OPEN_PALM clears.
+FIST toggles pause, ROCK clears. (OPEN_PALM is handled in main.py — a
+held palm summons the Rasengan.)
 """
 
 import cv2
@@ -32,7 +33,7 @@ class ActionSystem:
             self.paused = not self.paused
             self.last_action = "paused" if self.paused else "resumed"
         elif event and not self.paused:
-            if event is Gesture.OPEN_PALM:
+            if event is Gesture.ROCK:
                 self.canvas[:] = 0
                 self.last_action = "canvas cleared"
             elif event is Gesture.PEACE:

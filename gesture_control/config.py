@@ -5,11 +5,13 @@ Gesture -> action mapping:
     PINCH      (thumb+index close)   -> stamp dot at pinch    (one-shot)
     PEACE      (index+middle)        -> cycle brush color     (one-shot)
     FIST       (no fingers)          -> toggle pause          (one-shot)
-    OPEN_PALM  (all five fingers)    -> clear canvas + box    (one-shot)
+    ROCK       (index+pinky)         -> clear canvas + box    (one-shot)
+    OPEN_PALM  (all five fingers)    -> summon Rasengan       (continuous)
 
-Two-hand gesture:
+Two-hand gestures:
     BOTH HANDS PINCH -> frame a box between the two pinch points; release
     locks it and the video inside cycles through effects.
+    BOTH HANDS POINT -> lightning arcs between the two fingertips.
 """
 
 # --- capture ---
@@ -60,6 +62,21 @@ SPARKLE_GRAVITY = 350.0   # px/s^2
 SPARKLE_LIFE = (0.35, 0.9)  # seconds, random per particle
 LIGHTNING_COLOR = (255, 190, 120)  # BGR — electric blue
 LIGHTNING_DISPLACE = 70   # jaggedness of the arc
+
+# --- rasengan (pseudo-3D chakra sphere) ---
+RASENGAN_SIZE = 1.5          # radius as a multiple of hand_scale
+RASENGAN_CHARGE_SECONDS = 0.6  # time to fully form
+RASENGAN_SPIN_SPEED = 3.2    # radians/sec at full charge
+RASENGAN_ORBIT_SPEED = 2.4
+RASENGAN_ARMS = 3            # spiral arms wrapped over the sphere
+RASENGAN_TURNS = 2.5         # helix turns per arm
+RASENGAN_TILT = 0.5          # radians, tips the spin axis toward the viewer
+RASENGAN_PERSPECTIVE = 0.18  # 0 = orthographic; higher = stronger depth
+RASENGAN_ORBITERS = 18
+RASENGAN_CORE_COLOR = (255, 240, 190)  # BGR — white-blue core
+RASENGAN_RIM_COLOR = (255, 140, 40)    # BGR — deep chakra blue
+RASENGAN_GLOW = 1.1
+RASENGAN_GLOW_SIGMA = 9.0
 
 # --- actions / overlay ---
 BRUSH_COLORS = [  # BGR

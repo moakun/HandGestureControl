@@ -20,6 +20,9 @@ class HandFeatures:
     pinch_distance: float         # thumb tip <-> index tip, hand-size units
     index_tip: tuple[int, int]    # pixel coords, for drawing
     pinch_point: tuple[int, int]  # pixel midpoint of thumb/index tips
+    palm_center: tuple[int, int]  # pixel center of the palm
+    hand_scale: float             # wrist->middle-MCP in pixels; proxy for
+                                  # how close the hand is to the camera
 
     @property
     def extended_count(self) -> int:
@@ -61,9 +64,20 @@ def extract(landmarks: np.ndarray, frame_shape) -> HandFeatures:
     h, w = frame_shape[:2]
     ix, iy = landmarks[lm.INDEX_TIP][:2]
     tx, ty = landmarks[lm.THUMB_TIP][:2]
+
+    # Palm center: mean of wrist and the four finger MCP knuckles — a stable
+    # anchor that doesn't wobble when fingers move.
+    palm_pts = landmarks[[lm.WRIST, lm.INDEX_MCP, lm.MIDDLE_MCP,
+                          lm.RING_MCP, lm.PINKY_MCP]][:, :2]
+    px, py = palm_pts.mean(axis=0)
+    scale_px = float(np.linalg.norm(
+        (landmarks[lm.MIDDLE_MCP][:2] - landmarks[lm.WRIST][:2]) * [w, h]))
+
     return HandFeatures(
         fingers_extended=fingers,
         pinch_distance=pinch,
         index_tip=(int(ix * w), int(iy * h)),
         pinch_point=(int((ix + tx) / 2 * w), int((iy + ty) / 2 * h)),
+        palm_center=(int(px * w), int(py * h)),
+        hand_scale=scale_px,
     )
