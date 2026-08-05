@@ -21,12 +21,22 @@ class HandFeatures:
     index_tip: tuple[int, int]    # pixel coords, for drawing
     pinch_point: tuple[int, int]  # pixel midpoint of thumb/index tips
     palm_center: tuple[int, int]  # pixel center of the palm
+    palm_direction: tuple[float, float]  # unit vector wrist -> fingers
     hand_scale: float             # wrist->middle-MCP in pixels; proxy for
                                   # how close the hand is to the camera
 
     @property
     def extended_count(self) -> int:
         return sum(self.fingers_extended)
+
+    def above_palm(self, distance: float) -> tuple[int, int]:
+        """A point `distance` hand-widths out from the palm, along the
+        direction the fingers point — i.e. hovering above an open hand
+        rather than sitting on top of it."""
+        dx, dy = self.palm_direction
+        off = distance * self.hand_scale
+        return (int(self.palm_center[0] + dx * off),
+                int(self.palm_center[1] + dy * off))
 
 
 def _normalize(landmarks: np.ndarray) -> np.ndarray:
@@ -70,8 +80,11 @@ def extract(landmarks: np.ndarray, frame_shape) -> HandFeatures:
     palm_pts = landmarks[[lm.WRIST, lm.INDEX_MCP, lm.MIDDLE_MCP,
                           lm.RING_MCP, lm.PINKY_MCP]][:, :2]
     px, py = palm_pts.mean(axis=0)
-    scale_px = float(np.linalg.norm(
-        (landmarks[lm.MIDDLE_MCP][:2] - landmarks[lm.WRIST][:2]) * [w, h]))
+    # Wrist -> middle knuckle, in pixels: both the hand's size and the
+    # direction the fingers point.
+    axis = (landmarks[lm.MIDDLE_MCP][:2] - landmarks[lm.WRIST][:2]) * [w, h]
+    scale_px = float(np.linalg.norm(axis))
+    direction = tuple(axis / scale_px) if scale_px > 1e-6 else (0.0, -1.0)
 
     return HandFeatures(
         fingers_extended=fingers,
@@ -79,5 +92,6 @@ def extract(landmarks: np.ndarray, frame_shape) -> HandFeatures:
         index_tip=(int(ix * w), int(iy * h)),
         pinch_point=(int((ix + tx) / 2 * w), int((iy + ty) / 2 * h)),
         palm_center=(int(px * w), int(py * h)),
+        palm_direction=(float(direction[0]), float(direction[1])),
         hand_scale=scale_px,
     )

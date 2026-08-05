@@ -97,9 +97,9 @@ def run():
             for i, ball in enumerate(rasengans):
                 if ball.active and i < len(hand_feats):
                     f = hand_feats[i]
-                    ball.render(frame, f.palm_center, f.hand_scale, glow)
+                    ball.render(frame, f, glow)
                     if ball.charge > 0.9:
-                        sparkles.spawn(f.palm_center,
+                        sparkles.spawn(ball.anchor(f),
                                        config.RASENGAN_CORE_COLOR, n=2)
             glow.composite(frame)
             now = time.monotonic()

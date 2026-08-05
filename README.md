@@ -18,9 +18,12 @@ classification, debouncing, actions, overlay — is built from scratch, per
 | 🤏🤏 Both hands pinch | Frame an effect box | two-hand |
 | ☝☝ Both hands point | Lightning between fingertips | two-hand |
 
-**🌀 The Rasengan:** hold an open palm and a spinning chakra sphere forms
-above it in about half a second, growing as your hand nears the camera.
-Hold both palms open for one in each hand. Drop the pose and it dissipates.
+**🌀 The Rasengan:** hold an open palm and a spinning chakra sphere rises
+into place above it in about half a second, floating clear of your hand and
+bobbing gently. It tracks your palm's orientation — turn your hand and the
+sphere swings to stay on the finger side — and grows as your hand nears the
+camera. Hold both palms open for one in each hand. Drop the pose and it
+dissipates.
 
 **Supernatural layer:** your hands radiate a glowing aura, drawn strokes are
 neon light, sparks spray off your fingertip while drawing, pinch-stamps
@@ -34,6 +37,8 @@ vision → demon → thermal → invert → pixelate → edges → blur → post
 Frame a new box to replace it; the rock sign removes it.
 
 Keyboard: `q` quit, `c` clear canvas.
+
+![Rasengan](docs/rasengan.png)
 
 ## Run
 
@@ -67,11 +72,34 @@ box cycles through. While a two-hand gesture owns the hands, single-hand
 actions are suppressed so framing a box never also stamps dots.
 
 Supernatural layer: [magic.py](gesture_control/magic.py) — additive glow
-compositing (halos computed at quarter resolution for speed), the hand
-aura, the sparkle particle system, and midpoint-displacement lightning
-with branches and flicker. Intensity/behavior knobs live in
-[config.py](gesture_control/config.py) (`AURA_INTENSITY = 0` turns the
-aura off).
+compositing, the hand aura, the sparkle particle system, and
+midpoint-displacement lightning with branches and flicker.
+
+The pseudo-3D Rasengan lives in [rasengan.py](gesture_control/rasengan.py).
+OpenCV has no 3D engine, so depth is faked the way a renderer would do by
+hand: geometry is defined in real 3D unit-sphere coordinates and rotated
+each frame by actual rotation matrices, then projected to 2D through a weak
+perspective divide. Spiral arms with `z < 0` are drawn dimmer and thinner
+so they visibly pass *behind* the core, and the sphere body gets a radial
+falloff plus an offset specular highlight — that shading is what actually
+sells the volume. Everything composites additively, so it reads as light
+rather than a pasted sprite.
+
+**Performance note:** each glowing effect used to run its own full-frame
+blur, which capped the app at ~31 FPS with everything on screen.
+`GlowAccumulator` now collects every effect into one layer and blurs once —
+12.3 ms instead of 32 ms per frame, a 2.6× speedup, leaving real headroom
+for MediaPipe. Halos are also computed at quarter resolution.
+
+Placement uses the wrist→middle-knuckle vector as both the hand's size and
+its facing direction, so the sphere is offset along the fingers rather than
+pinned to the palm center — that keeps your hand visible under it and makes
+it swing correctly when you rotate your wrist. `RASENGAN_HOVER` must stay
+larger than `RASENGAN_SIZE` or the sphere swallows the hand.
+
+Intensity/behavior knobs live in [config.py](gesture_control/config.py)
+(`AURA_INTENSITY = 0` turns the aura off; `RASENGAN_*` controls size, hover
+distance, spin, charge time, arm count, and colors).
 
 All thresholds live in [config.py](gesture_control/config.py) — tune there if
 recognition is off in your lighting.

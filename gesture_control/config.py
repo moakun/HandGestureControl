@@ -64,7 +64,12 @@ LIGHTNING_COLOR = (255, 190, 120)  # BGR — electric blue
 LIGHTNING_DISPLACE = 70   # jaggedness of the arc
 
 # --- rasengan (pseudo-3D chakra sphere) ---
-RASENGAN_SIZE = 1.5          # radius as a multiple of hand_scale
+RASENGAN_SIZE = 1.0          # radius as a multiple of hand_scale
+# How far out from the palm the sphere floats, along the finger direction,
+# in hand-widths. Must exceed RASENGAN_SIZE or the sphere swallows the hand.
+RASENGAN_HOVER = 1.4
+RASENGAN_BOB = 0.06          # gentle float, as a fraction of hand_scale
+RASENGAN_BOB_SPEED = 2.2     # radians/sec
 RASENGAN_CHARGE_SECONDS = 0.6  # time to fully form
 RASENGAN_SPIN_SPEED = 3.2    # radians/sec at full charge
 RASENGAN_ORBIT_SPEED = 2.4

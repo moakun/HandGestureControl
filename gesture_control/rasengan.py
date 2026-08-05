@@ -112,6 +112,7 @@ class Rasengan:
     def __init__(self):
         self._charge = 0.0          # 0 -> 1 as the sphere forms
         self._spin = 0.0            # accumulated rotation
+        self._bob = 0.0             # phase of the idle float
         self._last = time.monotonic()
         self._orbit_phase = np.random.uniform(0, _TWO_PI, config.RASENGAN_ORBITERS)
 
@@ -134,10 +135,23 @@ class Rasengan:
         # Spins up as it charges.
         self._spin += dt * config.RASENGAN_SPIN_SPEED * (0.35 + self._charge)
         self._orbit_phase += dt * config.RASENGAN_ORBIT_SPEED
+        self._bob += dt * config.RASENGAN_BOB_SPEED
 
-    def render(self, frame, center, hand_scale, glow=None):
+    def anchor(self, feats):
+        """Where the sphere floats: out from the palm along the fingers, so
+        it hovers above an open hand instead of covering it. Rises into
+        place as it charges, and bobs gently once formed."""
+        hover = config.RASENGAN_HOVER * self._charge
+        cx, cy = feats.above_palm(hover)
+        bob = math.sin(self._bob) * config.RASENGAN_BOB * feats.hand_scale
+        dx, dy = feats.palm_direction
+        return int(cx + dx * bob), int(cy + dy * bob)
+
+    def render(self, frame, feats, glow=None):
         if not self.active:
             return
+        center = self.anchor(feats)
+        hand_scale = feats.hand_scale
         # Ease-out so it pops into existence rather than growing linearly.
         grow = 1.0 - (1.0 - self._charge) ** 2
         radius = int(max(hand_scale * config.RASENGAN_SIZE * grow, 6))
